@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>CrawlerX</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 570px;
+            height: 600px;
+            overflow: hidden;
+            background: #0c0c0c;
+            color: #e8e8e8;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 14px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: #111;
+            border-bottom: 1px solid #1e1e1e;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 18px;
+            font-weight: 800;
+            color: #4ade80;
+            letter-spacing: -0.5px;
+        }
+
+        .logo svg {
+            flex-shrink: 0;
+        }
+
+        .version {
+            font-size: 11px;
+            color: #444;
+            font-weight: 600;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid #2a2a2a;
+            border-radius: 8px;
+            background: #1a1a1a;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            letter-spacing: 0.3px;
+        }
+
+        .btn:hover {
+            background: #252525;
+            color: #ddd;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: #22c55e;
+            border-color: #22c55e;
+            color: #000;
+            font-weight: 800;
+        }
+
+        .btn-primary:hover {
+            background: #16a34a;
+            border-color: #16a34a;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary .scan-spinner {
+            display: none;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            border-top-color: #000;
+            border-radius: 50%;
+            animation: spin 0.5s linear infinite;
+        }
+
+        .btn-primary.scanning .scan-text {
+            display: none;
+        }
+
+        .btn-primary.scanning .scan-spinner {
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .btn-danger {
+            background: #1c1010;
+            border-color: #3a1919;
+            color: #f87171;
+        }
+
+        .btn-danger:hover {
+            background: #2a1515;
+        }
+
+        /* ===== TARGET BAR ===== */
+        .target-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background: #0e0e0e;
+            border-bottom: 1px solid #1a1a1a;
+        }
+
+        .target-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .target-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #333;
+            flex-shrink: 0;
+        }
+
+        .target-dot.active {
+            background: #4ade80;
+            box-shadow: 0 0 6px rgba(74, 222, 128, 0.4);
+        }
+
+        .target-domain {
+            font-size: 13px;
+            font-weight: 600;
+            color: #888;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+        }
+
+        .target-domain.has-data {
+            color: #c0c0c0;
+        }
+
+        .scan-meta {
+            font-size: 12px;
+            color: #ede9e9;
+        }
+
+        /* ===== STATS ===== */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            background: #111;
+            border-bottom: 1px solid #1a1a1a;
+        }
+
+        .stat {
+            text-align: center;
+            padding: 14px 10px 12px;
+            border-right: 1px solid #1a1a1a;
+            transition: background 0.15s;
+        }
+
+        .stat:last-child {
+            border-right: none;
+        }
+
+        .stat:hover {
+            background: #151515;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 800;
+            color: #4ade80;
+            line-height: 1;
+            letter-spacing: -1px;
+        }
+
+        .stat-value.zero {
+            color: #333;
+        }
+
+        .stat-value.danger {
+            color: #f87171;
+        }
+
+        .stat-value.warning {
+            color: #fbbf24;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        /* ===== EXPORT MODAL ===== */
+        .export-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            background: #161616;
+            border: 1px solid #2a2a2a;
+            border-radius: 14px;
+            z-index: 200;
+            padding: 24px;
+            min-width: 220px;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.7);
+            opacity: 0;
+            transition: opacity 0.15s, transform 0.15s;
+        }
+
+        .export-modal.show {
+            display: block;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .export-modal-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+
+        .export-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(3px);
+            z-index: 199;
+        }
+
+        .export-modal-overlay.show {
+            display: block;
+        }
+
+        .export-modal button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            background: #1e1e1e;
+            border: 1px solid #2a2a2a;
+            border-radius: 10px;
+            color: #ccc;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.15s;
+        }
+
+        .export-modal button:last-child {
+            margin-bottom: 0;
+        }
+
+        .export-modal button:hover {
+            background: #22c55e;
+            border-color: #22c55e;
+            color: #000;
+        }
+
+        .export-modal button svg {
+            flex-shrink: 0;
+        }
+
+        /* ===== MAIN SCROLLABLE AREA ===== */
+        .main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 12px;
+            background: #0c0c0c;
+        }
+
+        .main::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .main::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .main::-webkit-scrollbar-thumb {
+            background: #222;
+            border-radius: 3px;
+        }
+
+        .main::-webkit-scrollbar-thumb:hover {
+            background: #333;
+        }
+
+        /* ===== SECTIONS ===== */
+        .section {
+            margin-bottom: 6px;
+            background: #111;
+            border-radius: 10px;
+            border: 1px solid #1a1a1a;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+        .section.has-items {
+            border-color: #252525;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            cursor: pointer;
+            background: #131313;
+            transition: background 0.12s;
+            user-select: none;
+        }
+
+        .section-header:hover {
+            background: #1a1a1a;
+        }
+
+        .section-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .section-icon svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .section-title {
+            font-weight: 700;
+            font-size: 14px;
+            color: #888;
+        }
+
+        .section.has-items .section-title {
+            color: #e0e0e0;
+        }
+
+        .section-count {
+            background: #1a1a1a;
+            padding: 2px 9px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #444;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .section.has-items .section-count {
+            background: #22c55e;
+            color: #000;
+        }
+
+        .section-arrow {
+            color: #444;
+            font-size: 11px;
+            transition: transform 0.2s;
+        }
+
+        .section.open .section-arrow {
+            transform: rotate(180deg);
+        }
+
+        .section-copy-all {
+            padding: 4px 10px;
+            font-size: 10px;
+            font-weight: 700;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 6px;
+            color: #666;
+            cursor: pointer;
+            margin-left: auto;
+            margin-right: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.15s;
+        }
+
+        .section-copy-all:hover {
+            background: #4ade80;
+            border-color: #4ade80;
+            color: #000;
+        }
+
+        .section-content {
+            display: none;
+            max-height: 220px;
+            overflow-y: auto;
+            border-top: 1px solid #1a1a1a;
+            background: #0e0e0e;
+        }
+
+        .section-content::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .section-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .section-content::-webkit-scrollbar-thumb {
+            background: #252525;
+            border-radius: 3px;
+        }
+
+        .section.open .section-content {
+            display: block;
+        }
+
+        /* ===== ITEMS ===== */
+        .item {
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            border-bottom: 1px solid #161616;
+            cursor: pointer;
+            gap: 10px;
+            transition: background 0.1s;
+        }
+
+        .item:last-child {
+            border-bottom: none;
+        }
+
+        .item:hover {
+            background: #151515;
+        }
+
+        .item-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .item-label {
+            font-size: 10px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 3px;
+            font-weight: 600;
+        }
+
+        .item-value {
+            font-size: 13px;
+            color: #bbb;
+            word-break: break-all;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+            line-height: 1.5;
+        }
+
+        .item.critical {
+            border-left: 3px solid #ef4444;
+        }
+
+        .item.critical .item-label {
+            color: #f87171;
+        }
+
+        .item.high {
+            border-left: 3px solid #f97316;
+        }
+
+        .item.high .item-label {
+            color: #fb923c;
+        }
+
+        .item.medium {
+            border-left: 3px solid #fbbf24;
+        }
+
+        .item.medium .item-label {
+            color: #fbbf24;
+        }
+
+        .item.new {
+            background: rgba(74, 222, 128, 0.04);
+            border-left: 3px solid #4ade80 !important;
+        }
+
+        .item.new::before {
+            content: 'NEW';
+            font-size: 9px;
+            color: #4ade80;
+            font-weight: 800;
+            margin-right: 6px;
+            background: rgba(74, 222, 128, 0.12);
+            padding: 2px 6px;
+            border-radius: 4px;
+            letter-spacing: 0.8px;
+        }
+
+        .item-copy {
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            background: #1a1a1a;
+            border: 1px solid #252525;
+            border-radius: 6px;
+            color: #555;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .item-copy:hover {
+            background: #4ade80;
+            border-color: #4ade80;
+            color: #000;
+        }
+
+        .empty {
+            padding: 16px;
+            text-align: center;
+            color: #333;
+            font-size: 12px;
+        }
+
+        /* ===== TOAST ===== */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            padding: 10px 24px;
+            background: #111;
+            border: 1px solid #4ade80;
+            border-radius: 10px;
+            color: #4ade80;
+            font-size: 13px;
+            font-weight: 700;
+            opacity: 0;
+            transition: all 0.2s ease;
+            z-index: 300;
+            pointer-events: none;
+            box-shadow: 0 4px 24px rgba(74, 222, 128, 0.15);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <!-- HEADER: Logo + Actions only -->
+        <div class="header">
+            <div class="brand">
+                <span class="logo">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                    CrawlerX
+                </span>
+                <span class="version">v7.3</span>
+            </div>
+            <div class="actions">
+                <button class="btn btn-primary" id="scanBtn">
+                    <span class="scan-text">Scan</span>
+                    <span class="scan-spinner"></span>
+                </button>
+                <button class="btn" id="exportBtn">Export</button>
+                <button class="btn btn-danger" id="clearBtn">Clear</button>
+            </div>
+        </div>
+
+        <!-- TARGET BAR: Domain + Scan metadata -->
+        <div class="target-bar">
+            <div class="target-info">
+                <span class="target-dot" id="targetDot"></span>
+                <span class="target-domain" id="targetDomain">No target</span>
+            </div>
+            <span class="scan-meta" id="scanMeta"></span>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-value zero" id="stat-critical">0</div>
+                <div class="stat-label">Critical</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value zero" id="stat-secrets">0</div>
+                <div class="stat-label">Secrets</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value zero" id="stat-exposure">0</div>
+                <div class="stat-label">Exposure</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value zero" id="stat-total">0</div>
+                <div class="stat-label">Total</div>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main" id="main">
+            <!-- 1. Secrets -->
+            <div class="section" id="sec-secrets" data-key="secrets">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#ef4444"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                                <line x1="12" y1="9" x2="12" y2="13" />
+                                <line x1="12" y1="17" x2="12.01" y2="17" />
+                            </svg></span>
+                        <span class="section-title">Secrets</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 2. Header Tokens -->
+            <div class="section" id="sec-headerTokens" data-key="headerTokens">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0110 0v4" />
+                            </svg></span>
+                        <span class="section-title">Header Tokens</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 2.5 Security Headers Audit -->
+            <div class="section" id="sec-securityHeaders" data-key="securityHeaders">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#f43f5e"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                <line x1="12" y1="8" x2="12" y2="12" />
+                                <line x1="12" y1="16" x2="12.01" y2="16" />
+                            </svg></span>
+                        <span class="section-title">Security Headers</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 3. Storage Findings -->
+            <div class="section" id="sec-storageFindings" data-key="storageFindings">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#8b5cf6"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                            </svg></span>
+                        <span class="section-title">Storage</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 4. Cookies -->
+            <div class="section" id="sec-cookies" data-key="cookies">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#f97316"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <circle cx="8" cy="9" r="1" fill="#f97316" />
+                                <circle cx="15" cy="8" r="1" fill="#f97316" />
+                                <circle cx="10" cy="15" r="1" fill="#f97316" />
+                                <circle cx="16" cy="14" r="1" fill="#f97316" />
+                            </svg></span>
+                        <span class="section-title">Cookies</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 5. Forms -->
+            <div class="section" id="sec-forms" data-key="forms">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#6366f1"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="16" y1="13" x2="8" y2="13" />
+                                <line x1="16" y1="17" x2="8" y2="17" />
+                            </svg></span>
+                        <span class="section-title">Forms</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 6. Hidden Inputs -->
+            <div class="section" id="sec-hiddenInputs" data-key="hiddenInputs">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#ec4899"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" />
+                                <line x1="1" y1="1" x2="23" y2="23" />
+                            </svg></span>
+                        <span class="section-title">Hidden Inputs</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 7. Parameters -->
+            <div class="section" id="sec-parameters" data-key="parameters">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#14b8a6"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <circle cx="12" cy="12" r="3" />
+                                <line x1="12" y1="2" x2="12" y2="6" />
+                                <line x1="12" y1="18" x2="12" y2="22" />
+                                <line x1="2" y1="12" x2="6" y2="12" />
+                                <line x1="18" y1="12" x2="22" y2="12" />
+                            </svg></span>
+                        <span class="section-title">Parameters</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 8. WebSockets -->
+            <div class="section" id="sec-websockets" data-key="websockets">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#eab308"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                            </svg></span>
+                        <span class="section-title">WebSockets</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 9. Endpoints -->
+            <div class="section" id="sec-endpoints" data-key="endpoints">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                            </svg></span>
+                        <span class="section-title">Endpoints</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 10. JS Files -->
+            <div class="section" id="sec-jsFiles" data-key="jsFiles">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 18 22 12 16 6" />
+                                <polyline points="8 6 2 12 8 18" />
+                            </svg></span>
+                        <span class="section-title">JS Files</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 11. URLs -->
+            <div class="section" id="sec-urls" data-key="urls">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
+                                <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
+                            </svg></span>
+                        <span class="section-title">URLs</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 12. Domains -->
+            <div class="section" id="sec-domains" data-key="domains">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#34d399"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="2" y1="12" x2="22" y2="12" />
+                                <path
+                                    d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
+                            </svg></span>
+                        <span class="section-title">Domains</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 13. Cloud URLs -->
+            <div class="section" id="sec-cloudUrls" data-key="cloudUrls">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z" />
+                            </svg></span>
+                        <span class="section-title">Cloud URLs</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 14. Emails -->
+            <div class="section" id="sec-emails" data-key="emails">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#a3e635"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                <polyline points="22,6 12,13 2,6" />
+                            </svg></span>
+                        <span class="section-title">Emails</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 15. Internal IPs -->
+            <div class="section" id="sec-internalIPs" data-key="internalIPs">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fb7185"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+                                <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+                                <line x1="6" y1="6" x2="6.01" y2="6" />
+                                <line x1="6" y1="18" x2="6.01" y2="18" />
+                            </svg></span>
+                        <span class="section-title">Internal IPs</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 16. Debug Info -->
+            <div class="section" id="sec-debugInfo" data-key="debugInfo">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3" />
+                                <path
+                                    d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+                            </svg></span>
+                        <span class="section-title">Debug Info</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+
+            <!-- 17. Comments -->
+            <div class="section" id="sec-comments" data-key="comments">
+                <div class="section-header">
+                    <div class="section-left">
+                        <span class="section-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#a1a1aa"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+                            </svg></span>
+                        <span class="section-title">Comments</span>
+                        <span class="section-count">0</span>
+                    </div>
+                    <span class="section-arrow">▼</span>
+                </div>
+                <div class="section-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="export-modal-overlay" id="exportOverlay"></div>
+    <div class="export-modal" id="exportModal">
+        <div class="export-modal-title">Export Data</div>
+        <button id="exportJsonBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+            </svg>
+            Export JSON
+        </button>
+        <button id="exportTxtBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+            Export TXT
+        </button>
+    </div>
+
+    <div class="toast" id="toast">Copied!</div>
+
+    <script src="popup.js"></script>
+</body>
+
+</html>
